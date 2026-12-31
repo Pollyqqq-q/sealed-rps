@@ -1,0 +1,9 @@
+.rps-hand { display: block; height: 112px; width: auto; max-width: 46vw; object-fit: contain;
+  filter: drop-shadow(0 4px 9px rgba(70, 40, 30, .16)); }
+.rps-covered { display: inline-flex; flex-direction: column; align-items: center; perspective: 600px; }
+.rps-open .rps-hand { animation: rps-open .38s cubic-bezier(.2, .8, .3, 1); }
+@keyframes rps-open { from { transform: rotateY(-90deg) scale(.96); } }
+.rps-reveal { margin-top: 8px; height: 32px; padding: 0 18px; border: 1px solid currentColor; border-radius: 16px;
+  background: none; color: inherit; font: inherit; font-size: 14px; letter-spacing: .14em; cursor: pointer; }
+.rps-result { margin-top: 6px; font-size: 13px; letter-spacing: .06em; opacity: .75; }
+@media (prefers-reduced-motion: reduce) { .rps-open .rps-hand { animation: none; } }

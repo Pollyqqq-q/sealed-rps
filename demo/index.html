@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>扣拳</title>
+<link rel="stylesheet" href="/web/rps.css">
+<style>
+  :root { --paper: #edf0f1; --card: #fff; --ink: #2c3a47; --soft: #60707d; --accent: #a8482a; --line: #d3dadf; }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100dvh; background: var(--paper); color: var(--ink); font: 16px/1.6 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  .room { max-width: 560px; height: 100%; margin: 0 auto; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px 14px; }
+  h1 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: .12em; }
+  .side { display: flex; padding: 3px; border: 1px solid var(--line); border-radius: 18px; }
+  .side button { height: 32px; padding: 0 14px; border: 0; border-radius: 16px; background: none;
+    color: var(--soft); font: inherit; font-size: 14px; cursor: pointer; }
+  .side button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
+  #log { flex: 1; overflow-y: auto; padding: 6px 20px 20px; display: flex; flex-direction: column; gap: 14px; }
+  .empty { margin: auto; color: var(--soft); text-align: center; }
+  .turn { display: flex; flex-direction: column; gap: 7px; max-width: 82%; align-items: flex-start; }
+  .turn.user { align-self: flex-end; align-items: flex-end; }
+  .say { padding: 8px 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--line);
+    white-space: pre-wrap; overflow-wrap: anywhere; }
+  .user .say { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .rps-reveal { color: var(--accent); }
+  .raw .say { background: none; border: 1px dashed #9aa9b4; color: var(--ink); font-size: 14.5px; }
+  footer { padding: 12px 20px calc(16px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+  .hands { display: flex; justify-content: center; gap: 26px; padding-bottom: 10px; }
+  .hands button { padding: 2px 6px; border: 0; background: none; color: var(--soft); font: inherit; font-size: 13px;
+    cursor: pointer; transition: transform .18s; }
+  .hands button:hover { transform: translateY(-4px); }
+  .hands .rps-hand { height: 74px; margin: 0 auto 2px; }
+  form { display: flex; gap: 10px; align-items: flex-end; }
+  textarea { flex: 1; min-height: 46px; max-height: 140px; padding: 10px 14px; resize: none; scrollbar-width: none; border: 1px solid var(--line);
+    border-radius: 16px; background: var(--card); color: var(--ink); font: inherit; }
+  textarea::placeholder { color: #76858f; }
+  .send { height: 46px; padding: 0 20px; border: 0; border-radius: 16px; background: var(--ink); color: var(--paper);
+    font: inherit; cursor: pointer; }
+  .send:disabled { opacity: .45; cursor: default; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #oops { min-height: 0; margin: 0 0 6px; color: var(--accent); font-size: 14px; text-align: center; }
+  @media (prefers-reduced-motion: reduce) { .hands button { transition: none; } }
+</style>
+</head>
+<body>
+<div class="room">
+  <header>
+    <h1>扣拳</h1>
+    <div class="side" role="group" aria-label="看谁那边">
+      <button type="button" data-side="mine" aria-pressed="true">我这边</button>
+      <button type="button" data-side="ai" aria-pressed="false">小机读到的</button>
+    </div>
+  </header>
+  <main id="log" aria-live="polite"></main>
+  <footer>
+    <p id="oops" role="alert"></p>
+    <div class="hands" id="hands"></div>
+    <form id="composer">
+      <textarea id="draft" rows="1" aria-label="消息" placeholder="说点什么，或者写下赌注"></textarea>
+      <button class="send">发送</button>
+    </form>
+  </footer>
+</div>
+
+<script type="module">
+import { HAND_LINE, MOVES, checkCovered, coveredHand, handImage, pickHand, splitHand } from "/web/rps.js";
+
+const log = document.getElementById("log");
+const draft = document.getElementById("draft");
+const send = document.querySelector(".send");
+const oops = document.getElementById("oops");
+let entries = [];
+let side = "mine";
+
+const fetchRound = async id => (await fetch(`/api/rps/round/${encodeURIComponent(id)}`)).json();
+
+function say(text) {
+  const p = document.createElement("div");
+  p.className = "say";
+  p.textContent = text;
+  return p;
+}
+
+function turn(entry) {
+  const row = document.createElement("div");
+  row.className = `turn ${entry.role}`;
+  if (side === "ai") {
+    row.classList.add("raw");
+    // 盖布是画给人看的，小机读到的只有虚线框里的字
+    if (entry.sealed) row.append(handImage("human", "covered"));
+    row.append(say(entry.for_ai.trim()));
+    return row;
+  }
+  if (entry.rps) row.append(entry.rps.covered ? coveredHand(entry.rps.round_id) : handImage("ai", entry.rps.ai));
+  if (!entry.hand) {
+    row.append(say(entry.text));
+    return row;
+  }
+  // 拳在文字中间占一行，贴纸就画在那个位置
+  const lines = entry.text.split("\n");
+  const at = lines.findIndex(line => line.trim() === HAND_LINE);
+  const words = part => { const text = part.join("\n").trim(); if (text) row.append(say(text)); };
+  words(lines.slice(0, at));
+  row.append(handImage("human", entry.hand));
+  words(lines.slice(at + 1));
+  return row;
+}
+
+function draw() {
+  log.replaceChildren(...entries.map(turn));
+  if (!entries.length) {
+    const p = document.createElement("p");
+    p.className = "empty";
+    p.textContent = "写下赌注，点一只手，一起发出去。";
+    log.append(p);
+  }
+  const toEnd = () => { log.scrollTop = log.scrollHeight; };
+  toEnd();
+  checkCovered(fetchRound).then(toEnd); // 长出"揭晓"会把最后一句往下推
+}
+
+function fit() {
+  draft.style.height = "auto";
+  draft.style.height = `${draft.scrollHeight + 2}px`;
+}
+
+for (const [move, name] of Object.entries(MOVES)) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.setAttribute("aria-label", `出${name}`);
+  button.append(handImage("human", move), name);
+  button.addEventListener("click", () => { pickHand(draft, move); draft.focus(); });
+  document.getElementById("hands").append(button);
+}
+
+for (const button of document.querySelectorAll("[data-side]")) {
+  button.addEventListener("click", () => {
+    side = button.dataset.side;
+    document.querySelectorAll("[data-side]").forEach(b => b.setAttribute("aria-pressed", b === button));
+    draw();
+  });
+}
+
+document.getElementById("composer").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (send.disabled) return;
+  oops.textContent = "";
+  let message;
+  try { message = splitHand(draft.value); } catch (error) { oops.textContent = error.message; return; }
+  if (!message.text) return;
+  send.disabled = true;
+  try {
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...message, turn_id: crypto.randomUUID() }),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error);
+    entries.push(...data);
+    draft.value = "";
+    fit();
+    draw();
+  } catch (error) {
+    oops.textContent = error.message || "没发出去";
+  } finally {
+    send.disabled = false;
+    draft.focus();
+  }
+});
+
+draft.addEventListener("input", fit);
+draft.addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+    event.preventDefault();
+    event.target.form.requestSubmit();
+  }
+});
+
+entries = await (await fetch("/api/messages")).json();
+draw();
+</script>
+</body>
+</html>
