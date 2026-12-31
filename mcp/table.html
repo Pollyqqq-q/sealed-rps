@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>扣拳</title>
+<style>
+  :root { color-scheme: light dark;
+    --felt: light-dark(#dfe6ea, #27323b); --mat: light-dark(#a9b8c2, #52636f); --ink: light-dark(#2c3a47, #e6ecef);
+    --soft: light-dark(#546471, #a7b5bf); --field: light-dark(#f6f8f9, #1d262d); --accent: light-dark(#a8482a, #e08a68); --on-accent: light-dark(#fff, #23150f); }
+  [data-theme=light] { color-scheme: light; }
+  [data-theme=dark] { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: transparent; }
+  body { color: var(--ink); font: 15px/1.5 var(--font-sans, system-ui, "PingFang SC", "Microsoft YaHei", sans-serif); }
+  [hidden] { display: none !important; }
+  main { max-width: 520px; margin: 0 auto; padding: 16px 16px 18px; border-radius: 20px; background: var(--felt); text-align: center; }
+  .stake { margin: 0 auto 12px; font-size: 17px; font-weight: 600; text-wrap: balance; overflow-wrap: anywhere; }
+  .mats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .mat { height: 136px; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; place-items: center; border: 2px dashed var(--mat); border-radius: 16px; perspective: 600px; }
+  .mat canvas { height: 112px; max-width: 100%; object-fit: contain; filter: drop-shadow(0 4px 8px rgba(40, 30, 25, .2)); }
+  .mat.flip canvas { animation: flip .4s cubic-bezier(.2, .8, .3, 1); }
+  .mat.drop canvas { animation: drop .3s cubic-bezier(.2, .8, .3, 1); }
+  @keyframes flip { from { transform: rotateY(-90deg) scale(.96); } }
+  @keyframes drop { from { transform: translateY(-14px); opacity: 0; } }
+  .who { margin: 6px 0 0; overflow-wrap: anywhere; color: var(--soft); font-size: 13px; }
+  .say { min-height: 24px; margin: 10px 0 0; text-wrap: balance; }
+  .say.result { font-size: 21px; font-weight: 600; }
+  .picks { display: flex; justify-content: center; gap: 10px; margin-top: 10px; }
+  .picks button { flex: 0 1 104px; min-width: 0; padding: 8px 4px 6px; border: 2px solid transparent; border-radius: 14px; background: none;
+    color: var(--soft); font: inherit; font-size: 13px; cursor: pointer; transition: transform .18s; }
+  .picks button:hover { transform: translateY(-3px); }
+  .picks button[aria-pressed=true] { border-color: var(--accent); color: var(--ink); }
+  .picks canvas { display: block; height: 62px; margin: 0 auto 3px; }
+  .row { display: flex; gap: 8px; margin-top: 10px; }
+  input { flex: 1; min-width: 0; height: 44px; padding: 0 14px; border: 1px solid var(--mat); border-radius: 14px;
+    background: var(--field); color: var(--ink); font: inherit; font-size: 16px; }
+  input::placeholder { color: var(--soft); }
+  .main { height: 44px; padding: 0 22px; border: 0; border-radius: 14px; background: var(--accent); color: var(--on-accent);
+    font: inherit; font-weight: 600; cursor: pointer; }
+  .main:disabled { opacity: .45; cursor: default; }
+  .after { margin-top: 12px; }
+  .oops { margin: 8px 0 0; color: var(--accent); font-size: 14px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .mat canvas { animation: none !important; } .picks button { transition: none; } }
+</style>
+</head>
+<body>
+<main hidden>
+  <p class="stake" hidden></p>
+  <div class="mats">
+    <div><div class="mat" id="ai"></div><p class="who" id="ai-name"></p></div>
+    <div><div class="mat" id="human"></div><p class="who">你</p></div>
+  </div>
+  <p class="say" role="status"></p>
+  <div class="choose" hidden>
+    <div class="picks" role="group" aria-label="选一只手"></div>
+    <div class="row">
+      <input maxlength="300" aria-label="顺便说的话" placeholder="顺便说点什么，可以不写">
+      <button class="main" type="button" disabled></button>
+    </div>
+  </div>
+  <button class="main after" type="button" hidden></button>
+  <p class="oops" role="alert" hidden></p>
+</main>
+<script type="module">/*table.js*/</script>
+</body>
+</html>

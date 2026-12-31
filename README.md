@@ -2,19 +2,43 @@
 
 在聊天里跟你家小机猜拳。先出的那一拳会扣住，对方看不到，所以可以放心打赌。
 
-![左边是你看到的，右边是小机读到的](demo/screenshot.webp)
+![小机的手盖着布，你出拳以后点揭晓才看得到](mcp/table.webp)
 
-左边是你看到的聊天。右边是同一段聊天里小机那一边：虚线框里是它真正读到的文字，盖布是画给人看的。
+有两种用法：
 
-> **English:** Rock-paper-scissors inside a chat with your AI companion. Whoever throws first is sealed on the server, so neither side can peek. You can write your bet in the same message as your hand. One stdlib-only Python file, a small framework-free JS module and a runnable demo.
+- **[装上就能玩](#装上就能玩mcp)**：装进 Claude 桌面版这类支持 MCP 的软件，跟小机说一句「来猜拳」就行，不用写代码。
+- **[接进自己的聊天](#接到你自己的小机)**：你有自己的聊天服务和网页，想让猜拳像贴纸一样长在里面。
 
-## 先玩一下
+> **English:** Rock-paper-scissors with your AI companion. Whoever throws first is sealed, so neither side can peek. Install it as an MCP server with an in-chat table (MCP Apps), or build it into your own chat with one stdlib-only Python file and a small framework-free JS module.
 
-```bash
-python3 demo/server.py
+## 装上就能玩（MCP）
+
+**Claude 桌面版（Mac、Windows）**：下载 [sealed-rps.mcpb](https://github.com/Pollyqqq-q/sealed-rps/releases/latest/download/sealed-rps.mcpb)，双击，点安装就行，不用装别的。
+
+**其他能加本地 MCP 的软件**：电脑上要有 Node 18 以上和 git，把这段加进 MCP 配置：
+
+```json
+{
+  "mcpServers": {
+    "sealed-rps": {
+      "command": "npx",
+      "args": ["-y", "github:Pollyqqq-q/sealed-rps"]
+    }
+  }
+}
 ```
 
-打开 <http://127.0.0.1:8899>。需要 Python 3.10 以上，不用装别的，也不用 API key。演示里的小机是随机出拳的假小机。右上角可以切到「小机读到的」。
+然后跟它说：
+
+> 来猜拳！输的人今晚洗碗。
+
+聊天里会摆出一张拳桌。想让它先出，就说「你先出」。桌上的名字是小机自己写的，想换就告诉它下一局写什么。
+
+- **拳桌要软件支持 [MCP Apps](https://modelcontextprotocol.io/extensions/client-matrix) 才看得到。** 看不到也能玩：小机先扣好，你打字说出石头剪刀布，它再开。
+- **手机上的 Claude 用不了。** 它只能连放在网上的服务，这个跑在你自己电脑上。
+- **第一次会问你允不允许小机用这个工具。** 你出完拳，有的软件会替你把「我出好了」放进输入框，按一下发送就好。
+- **工具参数和思考过程是能点开看的。** 小机先出时，手势会换成一个三位数交上去，扫一眼看不出来。它的思考里可能会写，想玩得公平就别点开。
+- 每一局存在你电脑的 `~/.sealed-rps` 里，不联网，90 天后自动清掉。
 
 ## 为什么要扣住
 
@@ -59,7 +83,17 @@ python3 demo/server.py
 
 ## 接到你自己的小机
 
-你需要有自己的聊天服务和网页，模型要支持工具调用。拿走 `sealed_rps.py` 和 `web/` 文件夹，然后接四处。[demo/server.py](demo/server.py) 里标着 ①②③④，可以对着看。
+先看看样子，需要 Python 3.10 以上，不用装别的，也不用 API key：
+
+```bash
+python3 demo/server.py
+```
+
+打开 <http://127.0.0.1:8899>，里面的小机是随机出拳的假小机。左边是你看到的聊天，右边是同一段聊天里小机读到的文字：
+
+![左边是你看到的，右边是小机读到的](demo/screenshot.webp)
+
+要接进去，你得有自己的聊天服务和网页，模型要支持工具调用。拿走 `sealed_rps.py` 和 `web/` 文件夹，然后接四处。[demo/server.py](demo/server.py) 里标着 ①②③④，可以对着看。
 
 ```python
 from sealed_rps import Rps, TOOL
@@ -135,16 +169,20 @@ def rps_server(turn_id):
 
 ## 换成你们的样子
 
-贴纸在 `web/hands/`，八张 `.webp`，同名替换就行：`human-` 是你的手，`ai-` 是小机的手，`-covered` 是盖住的样子。自带的是中性的毛毡手套，两边同一双手，只有颜色不同。小机读到的话都在 `sealed_rps.py` 里，可以改成你们平时的语气。
+贴纸在 `web/hands/`，八张 `.webp`，同名替换就行：`human-` 是你的手，`ai-` 是小机的手，`-covered` 是盖住的样子。自带的是中性的毛毡手套，两边同一双手，只有颜色不同。MCP 版也用这八张，换完重新打包。小机读到的话都在 `sealed_rps.py` 里，可以改成你们平时的语气。
 
-## 测试
+## 测试和打包
+
+Python 那份：
 
 ```bash
 python3 -m unittest discover -s tests
 ```
 
+MCP 版改过以后，重新打包再测。成品在 `mcp/dist/`：
+
 ```bash
-node --test tests/rps.test.mjs
+npm install && npm run bundle && npm test
 ```
 
 ## 许可

@@ -1,0 +1,58 @@
+{
+  "manifest_version": "0.3",
+  "name": "sealed-rps",
+  "display_name": "扣拳",
+  "version": "1.0.0",
+  "description": "在聊天里和小机猜拳。先出的那只手盖在布下面，两边都出完才打开。",
+  "long_description": "跟小机说「来猜拳」，聊天里会摆出一张拳桌。谁先出都行，先出的那一拳盖在布下面，谁也偷看不到，适合打赌。\n\n每一局存在你自己电脑的 `~/.sealed-rps` 文件夹里，不联网，90 天后自动清掉。",
+  "author": {
+    "name": "sealed-rps contributors",
+    "url": "https://github.com/Pollyqqq-q/sealed-rps"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Pollyqqq-q/sealed-rps.git"
+  },
+  "license": "MIT",
+  "icon": "icon.png",
+  "keywords": [
+    "猜拳",
+    "石头剪刀布",
+    "rock paper scissors",
+    "game"
+  ],
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/server/index.js"
+      ]
+    }
+  },
+  "tools": [
+    {
+      "name": "rps_open",
+      "description": "开一局猜拳，摆出拳桌"
+    },
+    {
+      "name": "rps_throw",
+      "description": "对方先出好以后，小机出拳"
+    },
+    {
+      "name": "rps_check",
+      "description": "核对一局的结果"
+    }
+  ],
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
+    "runtimes": {
+      "node": ">=18.0.0"
+    }
+  }
+}
